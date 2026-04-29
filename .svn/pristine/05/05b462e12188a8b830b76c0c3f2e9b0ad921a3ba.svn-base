@@ -1,0 +1,5 @@
+cmis.endpoint.url=http://localhost:9001/ic2v10
+ic2.endpoint.url=http://localhost:9001/ic2v10
+ic2.session.connectTimeout=8
+ic2.session.readTimeout=8
+ic2.session.timeout=8

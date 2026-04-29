@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:camel="http://camel.apache.org/schema/spring"
+       xmlns:cxf="http://camel.apache.org/schema/cxf"
+       xsi:schemaLocation="
+       http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+       http://camel.apache.org/schema/cxf http://camel.apache.org/schema/cxf/camel-cxf.xsd
+       http://camel.apache.org/schema/spring http://camel.apache.org/schema/spring/camel-spring.xsd">
+       	      
+	<!-- ConversionService Endpoint -->
+	<cxf:cxfEndpoint id="conversionService" 
+			address="/conversionService"
+			serviceName="s:ConversionService"
+	        serviceClass="org.ecm.services.core.extension.ConversionService"
+	        xmlns:s="http://org.ecm.services/services/extension/conversion">
+		<cxf:properties>
+			<entry key="mtom-enabled" value="true"/>			
+		</cxf:properties>
+		<cxf:inInterceptors>
+			<bean class="org.apache.cxf.interceptor.LoggingInInterceptor"/>
+		</cxf:inInterceptors>
+		<cxf:outInterceptors>
+			<bean class="org.apache.cxf.interceptor.LoggingOutInterceptor"/>
+		</cxf:outInterceptors>
+		<cxf:outFaultInterceptors>
+			<bean class="org.ecm.services.exception.ConversionExceptionInterceptor" />
+		</cxf:outFaultInterceptors>
+	</cxf:cxfEndpoint>
+</beans>

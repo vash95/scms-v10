@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:camel="http://camel.apache.org/schema/spring"
+       xmlns:cxf="http://camel.apache.org/schema/cxf"
+       xsi:schemaLocation="
+       http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+       http://camel.apache.org/schema/cxf http://camel.apache.org/schema/cxf/camel-cxf.xsd
+       http://camel.apache.org/schema/spring http://camel.apache.org/schema/spring/camel-spring.xsd">
+       	      
+	<!-- Authentication Credential FolderService Endpoint -->
+	<cxf:cxfEndpoint id="authFolderService" 
+			address="/authfolderservice"
+			serviceName="s:FolderService"
+	        serviceClass="org.ecm.services.core.auth.FolderService"
+	        xmlns:s="http://org.ecm.services/services/auth/folder">       
+		<cxf:inInterceptors>
+			<bean class="org.apache.cxf.interceptor.LoggingInInterceptor"/>	
+		</cxf:inInterceptors>
+		<cxf:outInterceptors>
+			<bean class="org.apache.cxf.interceptor.LoggingOutInterceptor"/>
+		</cxf:outInterceptors>
+		<cxf:outFaultInterceptors>
+			<bean class="org.ecm.services.exception.CMISTransformExceptionInterceptor" />
+		</cxf:outFaultInterceptors>
+	</cxf:cxfEndpoint>
+</beans>

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="RemoteRepositoriesConfiguration">
+    <remote-repository>
+      <option name="id" value="maven indra" />
+      <option name="name" value="maven indra" />
+      <option name="url" value="https://slmaven.indra.es/nexus/content/groups/public" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="central" />
+      <option name="name" value="Central Repository" />
+      <option name="url" value="https://repo.maven.apache.org/maven2" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="central" />
+      <option name="name" value="Maven Central repository" />
+      <option name="url" value="https://repo1.maven.org/maven2" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="public" />
+      <option name="name" value="public" />
+      <option name="url" value="https://maven.nuxeo.org/nexus/content/groups/public" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="MUPPI" />
+      <option name="name" value="MUPPI" />
+      <option name="url" value="https://slmaven.indra.es/nexus/content/repositories/MUPPI/" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="mind-justcv-snapshots" />
+      <option name="name" value="mind-justcv-snapshots" />
+      <option name="url" value="https://slmaven.indra.es/nexus/content/repositories/JUSTCV_Snapshot" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="public-snapshot" />
+      <option name="name" value="public-snapshot" />
+      <option name="url" value="https://maven.nuxeo.org/nexus/content/groups/public-snapshot" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="ecm-ic2-MUPPI" />
+      <option name="name" value="ecm-ic2-MUPPI" />
+      <option name="url" value="https://slmaven.indra.es/nexus/content/repositories/MUPPI/" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="mind-releases" />
+      <option name="name" value="mind-releases" />
+      <option name="url" value="https://slmaven.indra.es/nexus/content/repositories/IJUSTDOCS_Release" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="ADRIANO_Snapshot" />
+      <option name="name" value="ADRIANO_Snapshot" />
+      <option name="url" value="https://slmaven.indra.es/nexus/content/repositories/ADRIANO_Snapshot/" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="public-snapshots-nuxeo" />
+      <option name="name" value="public-snapshots-nuxeo" />
+      <option name="url" value="http://maven.nuxeo.com/nexus/content/repositories/public-snapshots/" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="ecm-ic2-MUPPI_Snapshot" />
+      <option name="name" value="ecm-ic2-MUPPI_Snapshot" />
+      <option name="url" value="https://slmaven.indra.es/nexus/content/repositories/MUPPI_Snapshot/" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="ADRIANO_Release" />
+      <option name="name" value="ADRIANO_Release" />
+      <option name="url" value="https://slmaven.indra.es/nexus/content/repositories/ADRIANO_Release/" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="mind-justcv-releases" />
+      <option name="name" value="mind-justcv-releases" />
+      <option name="url" value="https://slmaven.indra.es/nexus/content/repositories/JUSTCV_Release" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="mind-snapshots" />
+      <option name="name" value="mind-snapshots" />
+      <option name="url" value="https://slmaven.indra.es/nexus/content/repositories/IJUSTDOCS_Snapshot" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="MUPPI_Snapshot" />
+      <option name="name" value="MUPPI_Snapshot" />
+      <option name="url" value="https://slmaven.indra.es/nexus/content/repositories/MUPPI_Snapshot/" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="jboss.community" />
+      <option name="name" value="JBoss Community repository" />
+      <option name="url" value="https://repository.jboss.org/nexus/content/repositories/public/" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="Nuxeo" />
+      <option name="name" value="Nuxeo" />
+      <option name="url" value="https://maven-eu.nuxeo.org/nexus/content/repositories/public-releases/" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="public-releases-nux" />
+      <option name="name" value="public-releases-nux" />
+      <option name="url" value="https://packages.nuxeo.com/repository/maven-public" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="public-releases-nuxeo" />
+      <option name="name" value="public-releases-nuxeo" />
+      <option name="url" value="http://maven.nuxeo.com/nexus/content/repositories/public-releases/" />
+    </remote-repository>
+  </component>
+</project>

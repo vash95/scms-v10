@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+	<parent>
+		<groupId>org.ecm.services</groupId>
+		<artifactId>scms-v10</artifactId>
+		<version>1.0.0</version>
+		<relativePath>../pom.xml</relativePath>
+	</parent>
+	
+	<modelVersion>4.0.0</modelVersion>    
+    <artifactId>scms-core-v10</artifactId>
+    <packaging>jar</packaging>
+    <name>Core de servicios ECM</name>
+    <description>Interfaz de sevicios dentro de la plataforma de integracion de servicios SCMS (Smart Content Management Services)</description>
+  
+	<dependencies>	    
+        <dependency>
+            <groupId>org.ecm.addons</groupId>
+            <artifactId>ecm-converters</artifactId>
+            <version>${version.ecm-converters}</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>${version.junit}</version>
+            <scope>test</scope>
+        </dependency>
+	</dependencies>
+	  
+	<build>
+		<pluginManagement>
+			<plugins>
+			    <plugin>
+			      <groupId>org.apache.tomcat.maven</groupId>
+			      <artifactId>tomcat7-maven-plugin</artifactId>
+			      <version>${version.tomcat7-maven-plugin}</version>
+			      <executions>
+			          <execution>
+			              <id>start-tomcat</id>
+			              <goals>
+			                  <goal>run-war</goal>
+			              </goals>
+			              <phase>pre-integration-test</phase>
+			              <configuration>
+			                  <port>${test.server.port}</port>
+			                  <path>/webservice</path>
+			                  <fork>true</fork>
+			                  <useSeparateTomcatClassLoader>true</useSeparateTomcatClassLoader>
+			              </configuration>
+			          </execution>
+			      </executions>
+			  	</plugin>       
+				<plugin>
+				    <groupId>org.apache.maven.plugins</groupId>
+				    <artifactId>maven-eclipse-plugin</artifactId>
+				    <configuration>
+				        <projectNameTemplate>[artifactId]-[version]</projectNameTemplate>
+				        <wtpmanifest>true</wtpmanifest>
+				        <wtpapplicationxml>true</wtpapplicationxml>
+				        <wtpversion>${wtpversion.maven-eclipse-plugin}</wtpversion>
+				    </configuration>
+				</plugin>
+		</plugins>
+    </pluginManagement>      
+</build>  
+</project>

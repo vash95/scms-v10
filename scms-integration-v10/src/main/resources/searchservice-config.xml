@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:camel="http://camel.apache.org/schema/spring"
+       xmlns:cxf="http://camel.apache.org/schema/cxf"
+       xsi:schemaLocation="
+       http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+       http://camel.apache.org/schema/cxf http://camel.apache.org/schema/cxf/camel-cxf.xsd
+       http://camel.apache.org/schema/spring http://camel.apache.org/schema/spring/camel-spring.xsd">
+	       
+	<!-- SearchService Endpoint -->
+	<cxf:cxfEndpoint id="searchService" 
+			address="/searchservice"
+			serviceName="s:SearchService"
+            serviceClass="org.ecm.services.core.SearchService"
+            xmlns:s="http://org.ecm.services/services/search">
+		<cxf:properties>
+			<entry key="mtom-enabled" value="true"/>
+			<!-- Set NoOPValidator instead of UserNameValidator on default 
+			At the moment, the authentication is delegated in CMIS -->
+			<entry key="ws-security.ut.validator">
+				<bean class="org.apache.ws.security.validate.NoOpValidator"/>
+			</entry>
+		</cxf:properties>		
+		<cxf:inInterceptors>
+			<bean class="org.apache.cxf.interceptor.LoggingInInterceptor"/>
+			<bean class="org.apache.cxf.ws.security.wss4j.WSS4JInInterceptor">
+				<!-- No validate wsse header, research to use and FIX-->
+				<property name="ignoreActions" value="true"/>
+				<property name="properties"> 
+                     <map>
+                     	 <entry key="mustUnderstand" value="false" />
+                         <entry key="action" value="UsernameToken"/> 
+                         <!-- Only PasswordText is supported -->
+                         <entry key="passwordType" value="PasswordText"/>
+                         <!-- Not neccesary for NoOpValidator 
+                         <entry key="passwordCallbackRef"> 
+                             <ref  bean="userPassHandler"/> 
+                         </entry> --> 
+                     </map> 
+                 </property>                 
+			</bean>
+		</cxf:inInterceptors>
+		<cxf:outInterceptors>
+			<bean class="org.apache.cxf.interceptor.LoggingOutInterceptor"/>
+		</cxf:outInterceptors>
+		<cxf:outFaultInterceptors>
+			<bean class="org.ecm.services.exception.CMISTransformExceptionInterceptor" />
+		</cxf:outFaultInterceptors>
+	</cxf:cxfEndpoint>
+</beans>

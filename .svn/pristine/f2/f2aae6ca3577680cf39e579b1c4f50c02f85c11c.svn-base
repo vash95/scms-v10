@@ -1,0 +1,513 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:camel="http://camel.apache.org/schema/spring"
+       xmlns:cxf="http://camel.apache.org/schema/cxf"
+       xsi:schemaLocation="
+       http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+       http://camel.apache.org/schema/cxf http://camel.apache.org/schema/cxf/camel-cxf.xsd
+       http://camel.apache.org/schema/spring http://camel.apache.org/schema/spring/camel-spring.xsd">
+
+	<import resource="classpath:META-INF/cxf/cxf.xml" />
+	<import resource="classpath:META-INF/cxf/cxf-servlet.xml"/>
+	
+	
+	<bean id="cmisSecurityServiceTransform" class="org.ecm.services.integration.route.CmisSecurityServiceTransform"/>
+	<bean id="cmisDocumentServiceTransform" class="org.ecm.services.integration.route.CmisDocumentServiceTransform">
+        <property name="cmisRestrictedProperties" ref="cmisRestrictedProperties"/>
+	</bean>
+	
+	<bean id="ic2ClientService" class="org.ecm.services.integration.route.IC2ClientService">
+<!-- 		<property name="cmisRestrictedProperties" ref="cmisRestrictedProperties" /> -->
+	</bean>
+	
+	<bean id="transformService" class="org.ecm.services.integration.route.TransformService">
+	</bean>
+	
+	<bean id="cmisSearchServiceTransform" class="org.ecm.services.integration.route.CmisSearchServiceTransform"/>
+	<bean id="cmisRestrictedProperties" class="org.ecm.services.integration.route.restricted.CmisRestrictedProperties">
+       	<!-- Valores separados por "#" para múltiples valores válidos -->
+       	<!-- Para restricciones en base al tipo: key="tipo#metadato" -->
+        <property name="restrictedValues">
+            <props>
+                <prop key="Replanteo#origen">PDSR</prop>
+                <prop key="Demanda#origen">PDSR</prop>
+                <prop key="Proyecto#origen">PDSR</prop>
+                <prop key="AcuerdosPermisos#origen">PDSR</prop>
+                <prop key="Diseño#origen">PDSR</prop>
+                <prop key="Obra#origen">PDSR</prop>
+                <prop key="AcuerdosOfertas#origen">PDSR</prop>
+                <prop key="Preventa#origen">PREVENTA</prop> 
+                <prop key="StatementTemplate#origen">CANALES</prop>
+			    <prop key="DocumentTemplate#origen">CANALES</prop>
+			    <prop key="TaskInquiryRequest#origen">CANALES</prop>
+			    <prop key="Signature#origen">CANALES</prop>
+			 	<prop key="ContratoFirmElectr#origen">GCLI</prop>
+				<prop key="LegalDocumentation#origen">GCLI</prop>
+				<prop key="Comunicaciones#origen">PRCL</prop>
+				<prop key="DocumentosAdjuntos#origen">PRCL</prop>
+				<prop key="Contrato#origen">CONT</prop>
+				<prop key="Incoming#origen">GCOM</prop>
+				<prop key="Outgoing#origen">GCOM</prop>
+				<prop key="PlantillaGraficaResource#origen">CATA</prop>
+				<prop key="DocVerificationResult#origen">GTER</prop>
+                <prop key="DocActivityCRed#origen">GTER</prop>
+                <prop key="DocInfrastructureAgreement#origen">GTER</prop>
+                <prop key="DocumentosPruebasAdecuacion#origen">PRUE</prop>
+                <prop key="DocumentosPruebasEjecucion#origen">PRUE</prop>
+                <prop key="DocumentosPlanesAdecuacion#origen">PRUE</prop>
+            </props>
+        </property>
+           <!-- Valores separados por "#" para múltiples valores válidos -->
+		<property name="obligatoryValues">
+			<props></props>
+		</property>
+    </bean>
+    <bean id="conversionServiceTransform" class="org.ecm.services.integration.route.ConversionServiceTransform">
+    	<property name="mediaConverter"><bean class="org.ecm.addons.converters.impl.JaveMediaConverterImpl"/></property>
+    </bean>
+    
+  	<camel:camelContext id="cmisCamelContext" xmlns="http://camel.apache.org/schema/spring">
+  		<camel:propertyPlaceholder id="properties" location="classpath:/camel-context.properties"/>
+  		
+  		<!-- ************************* Routing for documentService *************************-->
+		<camel:route id="documentRoute">
+			<camel:from uri="cxf:bean:documentService"/>
+			<camel:choice>
+				<!-- FindById routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'findById'</camel:simple>
+					<camel:setHeader headerName="cacheFolder"><camel:constant>{{cache.folder}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<!-- Extract credential info to pass to the cmis component -->
+					<bean ref="cmisSecurityServiceTransform" method="wsAuthToken2Header"/>
+					<bean ref="ic2ClientService" method="findById" />					
+				 	<bean ref="transformService" method="ic2Document" />
+				</camel:when>
+				
+				<camel:when>
+					<camel:simple>${header.operationName} == 'findByListIds'</camel:simple>
+					<camel:setHeader headerName="cacheFolder"><camel:constant>{{cache.folder}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<!-- Extract credential info to pass to the cmis component -->
+					<bean ref="cmisSecurityServiceTransform" method="wsAuthToken2Header"/>
+					<bean ref="ic2ClientService" method="findByListIds"/>		
+					<bean ref="cmisDocumentServiceTransform" method="ic2Documents"/>			
+				</camel:when>
+				
+				<!-- FindByName routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'findByName'</camel:simple>	
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="wsAuthToken2Header"/>
+					<camel:setBody>
+						<camel:simple>select * from Document where dc:title='${bodyAs(String)}'</camel:simple>												
+					</camel:setBody>
+					<bean ref="ic2ClientService" method="findByQuery" />
+					<bean ref="cmisSearchServiceTransform" method="map2Objects"/>		
+				</camel:when>
+				
+				<!-- Delete document routing to file -->
+				<!--<camel:when>
+					<camel:simple>${header.operationName} == 'delete'</camel:simple>
+					 <camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="wsAuthToken2Header"/>
+					<camel:setBody>
+						<camel:jxpath>/in/body[1]</camel:jxpath>												
+					</camel:setBody>					
+					<bean ref="ic2ClientService" method="deleteById"/>
+				</camel:when>-->
+				
+				<!-- Delete document routing to file -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'delete'</camel:simple>
+					<camel:setBody>
+						<camel:jxpath>/in/body[2]</camel:jxpath>												
+					</camel:setBody>					
+					<camel:setBody>
+						 <camel:simple>${body}\n</camel:simple>												
+					</camel:setBody>
+<!-- 					<camel:to uri="file://{{services.auth.delete.folder}}?charset=UTF-8&amp;fileExist=Append"/> -->
+					<bean ref="ic2ClientService" method="changeDocumentLifeCycle" />
+				</camel:when>
+				
+				<!-- update properties routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'update'</camel:simple>
+					<camel:setHeader headerName="cacheFolder"><camel:constant>{{cache.folder}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>		
+					<bean ref="cmisSecurityServiceTransform" method="wsAuthToken2Header"/>
+					<camel:setHeader headerName="newversion"><camel:constant>false</camel:constant></camel:setHeader>					
+					<bean ref="cmisDocumentServiceTransform" method="version2Header" />
+					<bean ref="transformService" method="document2ic2" />
+					<bean ref="ic2ClientService" method="update" />		
+				</camel:when>
+				
+				<!--  createOrUpdate properties routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'createOrUpdate'</camel:simple>
+					<camel:setHeader headerName="cacheFolder"><camel:constant>{{cache.folder}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>		
+					<camel:setHeader headerName="folderpath"><camel:jxpath>/in/body[3]</camel:jxpath></camel:setHeader>
+					<camel:setHeader headerName="createPathIfNotExist"><camel:jxpath>/in/body[4]</camel:jxpath></camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="wsAuthToken2Header"/>				
+					<bean ref="transformService" method="document2ic2" />
+					<bean ref="ic2ClientService" method="createOrUpdate" />
+				</camel:when>
+				
+				<!-- Document creation routing -->
+				<camel:otherwise>
+					<camel:setHeader headerName="cacheFolder"><camel:constant>{{cache.folder}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="folderpath"><camel:jxpath>/in/body[2]</camel:jxpath></camel:setHeader>
+					<camel:setHeader headerName="createPathIfNotExist"><camel:jxpath>/in/body[3]</camel:jxpath></camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="wsAuthToken2Header"/>
+					<!-- <bean ref="cmisDocumentServiceTransform" method="createHeaderParameters" /> -->
+					<bean ref="transformService" method="document2ic2" />
+					<bean ref="ic2ClientService" method="createPathIfNotExist" />
+					<bean ref="ic2ClientService" method="create" />	
+				</camel:otherwise>		
+			</camel:choice>			
+		</camel:route>
+		
+		<!--************************* Routing for authDocumentService *************************-->
+		<camel:route id="authDocumentRoute">
+			<camel:from uri="cxf:bean:authDocumentService"/>
+			<camel:choice>
+			
+				<!-- FindById routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'findById'</camel:simple>
+					<camel:setHeader headerName="cacheFolder"><camel:constant>{{cache.folder}}</camel:constant></camel:setHeader>
+				    <camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<!-- Extract credential info to pass to the cmis component -->
+					<bean ref="cmisSecurityServiceTransform" method="credentialToken2Header"/>
+					<bean ref="ic2ClientService" method="findById" />										
+					<bean ref="transformService" method="ic2Document" />
+				</camel:when>
+				
+				<camel:when>
+					<camel:simple>${header.operationName} == 'findByListIds'</camel:simple>
+					<camel:setHeader headerName="cacheFolder"><camel:constant>{{cache.folder}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<!-- Extract credential info to pass to the cmis component -->
+					<bean ref="cmisSecurityServiceTransform" method="credentialToken2Header"/>
+					<bean ref="ic2ClientService" method="findByListIds"/>		
+					<bean ref="cmisDocumentServiceTransform" method="ic2Documents"/>
+				</camel:when>			
+				
+				<!-- FindByName routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'findByName'</camel:simple>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="credentialToken2Header"/>				
+					<camel:setBody>
+						<camel:simple>select * from Document where dc:title='${bodyAs(String)}'</camel:simple>													
+					</camel:setBody>					
+					<bean ref="ic2ClientService" method="findByQuery" />
+					<bean ref="cmisSearchServiceTransform" method="map2Objects"/>
+				</camel:when>
+				
+				<!-- Delete document routing -->
+				<!-- <camel:when>
+					<camel:simple>${header.operationName} == 'delete'</camel:simple>	
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="credentialToken2Header"/>			
+ 					<camel:setBody>
+						<camel:jxpath>/in/body[2]</camel:jxpath>												
+					</camel:setBody>					
+					<bean ref="ic2ClientService" method="deleteById" />					
+				</camel:when>-->
+				
+				<!-- Delete document routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'delete'</camel:simple>
+					<camel:setHeader headerName="cacheFolder"><camel:constant>{{cache.folder}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="credentialToken2Header"/>
+ 					<camel:setBody>
+						<camel:jxpath>/in/body[2]</camel:jxpath>												
+					</camel:setBody>					
+					<bean ref="ic2ClientService" method="changeDocumentLifeCycle" />
+					<camel:setBody>
+						 <camel:simple>${body}\n</camel:simple>												
+					</camel:setBody>				
+<!-- 					<camel:to uri="file://{{services.auth.delete.folder}}?charset=UTF-8&amp;fileExist=Append"/> -->
+				</camel:when>
+				
+				<!-- Update properties routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'update'</camel:simple>
+					<camel:setHeader headerName="cacheFolder"><camel:constant>{{cache.folder}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="newversion"><camel:constant>false</camel:constant></camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="credentialToken2Header"/>
+					<bean ref="cmisDocumentServiceTransform" method="version2Header" />
+					<bean ref="transformService" method="document2ic2" />
+					<bean ref="ic2ClientService" method="update" />						
+				</camel:when>
+				<!--  createOrUpdate properties routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'createOrUpdate'</camel:simple>
+					<camel:setHeader headerName="cacheFolder"><camel:constant>{{cache.folder}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="folderpath"><camel:jxpath>/in/body[3]</camel:jxpath></camel:setHeader>
+					<camel:setHeader headerName="createPathIfNotExist"><camel:jxpath>/in/body[4]</camel:jxpath></camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="credentialToken2Header"/>
+					<bean ref="transformService" method="document2ic2" />
+					<bean ref="ic2ClientService" method="createOrUpdate" />							
+				</camel:when>
+				<!-- Document creation routing -->
+				<camel:otherwise>
+					<camel:setHeader headerName="cacheFolder"><camel:constant>{{cache.folder}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="folderpath"><camel:jxpath>/in/body[3]</camel:jxpath></camel:setHeader>
+					<camel:setHeader headerName="createPathIfNotExist"><camel:jxpath>/in/body[4]</camel:jxpath></camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="credentialToken2Header"/>
+					<bean ref="transformService" method="document2ic2" />
+					<bean ref="ic2ClientService" method="createPathIfNotExist" />
+					<bean ref="ic2ClientService" method="create" />										
+				</camel:otherwise>		
+			</camel:choice>			
+		</camel:route>
+		
+		
+		<!--************************* Routing for folderService *************************-->
+		<camel:route id="folderRoute">			
+			<camel:from uri="cxf:bean:folderService"/>
+			<camel:choice>
+				<!-- FindById routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'findById'</camel:simple>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="wsAuthToken2Header"/>					
+					<bean ref="ic2ClientService" method="findById" />										
+					<bean ref="transformService" method="ic2Document" />
+				</camel:when>
+				<!-- FindByPath routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'findByPath'</camel:simple>					
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="wsAuthToken2Header"/>
+					<camel:setBody>
+						<camel:simple>select * from Folder where ecm:path='${bodyAs(String)}'</camel:simple>							
+					</camel:setBody>
+					<bean ref="ic2ClientService" method="findByQuery" />
+					<bean ref="cmisSearchServiceTransform" method="map2Objects"/>
+				</camel:when>
+				<!-- Delete folder routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'delete'</camel:simple>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>		
+					<bean ref="cmisSecurityServiceTransform" method="wsAuthToken2Header"/>
+					<camel:setBody>
+						<camel:jxpath>/in/body[1]</camel:jxpath>					
+					<bean ref="ic2ClientService" method="deleteById" />										
+					</camel:setBody>
+				</camel:when>
+				<!-- update properties routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'update'</camel:simple>
+				    <camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="wsAuthToken2Header"/>
+					<bean ref="transformService" method="folder2ic2" />
+					<bean ref="ic2ClientService" method="update" />			
+				</camel:when>
+				<!-- Folder creation routing -->
+				<camel:otherwise>
+				    <camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="folderpath">
+						<!-- 
+						Get the second argument of the body
+						<org:create>
+    						<folder></folder>
+							<path></path>
+						</org:create>						
+						 -->
+						<camel:jxpath>/in/body[2]</camel:jxpath>				
+					</camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="wsAuthToken2Header"/>
+					<bean ref="transformService" method="folder2ic2" />
+					<bean ref="ic2ClientService" method="createPathIfNotExist" />
+					<bean ref="ic2ClientService" method="create" />	
+				</camel:otherwise>			
+			</camel:choice>							
+		</camel:route>
+		
+		<!--************************* Routing for authFolderService *************************-->
+		<camel:route id="authFolderRoute">			
+			<camel:from uri="cxf:bean:authFolderService"/>
+			<camel:choice>
+				<!-- FindById routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'findById'</camel:simple>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="credentialToken2Header"/>					
+					<bean ref="ic2ClientService" method="findById" />										
+					<bean ref="transformService" method="ic2Document" />
+				</camel:when>
+				<!-- FindByPath routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'findByPath'</camel:simple>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="credentialToken2Header"/>	
+					<camel:setBody>
+						<camel:simple>select * from Folder where ecm:path='${bodyAs(String)}'</camel:simple>							
+					</camel:setBody>			
+					<bean ref="ic2ClientService" method="findByQuery" />
+					<bean ref="cmisSearchServiceTransform" method="map2Objects"/>
+				</camel:when>
+				<!-- Delete folder routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'delete'</camel:simple>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>	
+					<bean ref="cmisSecurityServiceTransform" method="credentialToken2Header"/>
+					<camel:setBody>
+						<camel:jxpath>/in/body[2]</camel:jxpath>												
+					</camel:setBody>
+					<bean ref="ic2ClientService" method="deleteById" />			
+				</camel:when>
+				<!-- update properties routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'update'</camel:simple>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>		
+					<bean ref="cmisSecurityServiceTransform" method="credentialToken2Header"/>
+					<bean ref="transformService" method="folder2ic2" />
+					<bean ref="ic2ClientService" method="update" />		
+				</camel:when>
+				<!-- Folder creation routing -->
+				<camel:otherwise>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="folderpath"><camel:jxpath>/in/body[3]</camel:jxpath></camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="credentialToken2Header"/>
+					<bean ref="transformService" method="folder2ic2" />
+					<bean ref="ic2ClientService" method="createPathIfNotExist" />
+					<bean ref="ic2ClientService" method="create" />	
+				</camel:otherwise>			
+			</camel:choice>							
+		</camel:route>
+		
+		<!--************************* Routing for searchService *************************-->
+		<camel:route id="searchRoute">			
+			<camel:from uri="cxf:bean:searchService"/>
+			<camel:choice>
+				<!-- searchByQuery routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'searchByQuery'</camel:simple>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="wsAuthToken2Header"/>					
+					<bean ref="ic2ClientService" method="findByQuery" />
+					<bean ref="cmisSearchServiceTransform" method="map2Objects"/>
+				</camel:when>
+			</camel:choice>							
+		</camel:route>
+		
+		<!--************************* Routing for authSearchService *************************-->
+		<camel:route id="authSearchRoute">			
+			<camel:from uri="cxf:bean:authSearchService"/>
+			<camel:choice>
+				<!-- searchByQuery routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'searchByQuery'</camel:simple>
+					<camel:setHeader headerName="endpoint"><camel:constant>{{ic2.endpoint.url}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="connectTimeout"><camel:constant>{{ic2.session.connectTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="readTimeout"><camel:constant>{{ic2.session.readTimeout}}</camel:constant></camel:setHeader>
+					<camel:setHeader headerName="timeout"><camel:constant>{{ic2.session.timeout}}</camel:constant></camel:setHeader>
+					<bean ref="cmisSecurityServiceTransform" method="credentialToken2Header"/>					
+					<bean ref="ic2ClientService" method="findByQuery" />
+					<bean ref="cmisSearchServiceTransform" method="map2Objects"/>
+				</camel:when>
+			</camel:choice>							
+		</camel:route>
+		<!--************************* Routing for ConversionService *************************-->
+		<camel:route id="conversionRoute">			
+			<camel:from uri="cxf:bean:conversionService"/>
+			<camel:choice>
+				<!-- searchByQuery routing -->
+				<camel:when>
+					<camel:simple>${header.operationName} == 'convertToMp3'</camel:simple>
+					<camel:setHeader headerName="format" ><camel:constant>mp3</camel:constant></camel:setHeader>
+					<bean ref="conversionServiceTransform" method="audioConversion"/>
+				</camel:when>
+			</camel:choice>							
+		</camel:route>
+	</camel:camelContext>		
+</beans>

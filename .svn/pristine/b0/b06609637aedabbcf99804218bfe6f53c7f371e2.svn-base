@@ -1,0 +1,297 @@
+package org.ecm.services.integration.route;
+
+import java.util.List;
+
+import org.apache.camel.Exchange;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.cxf.attachment.AttachmentDataSource;
+import org.ecm.services.exception.SCMSException;
+import org.ecm.services.integration.route.constants.CamelConstants;
+import org.ecm.services.integration.route.utils.IC2OperationsUtils;
+
+import com.minsait.ecm.ic2.connector.bean.ContentBean;
+import com.minsait.ecm.ic2.connector.bean.DocumentBean;
+import com.minsait.ecm.ic2.connector.exceptions.ErrorCode;
+
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Clase que recoge las operaciones sobre objetos del repositorio a través del
+ * automation client de nuxeo
+ * 
+ * @author indra
+ *
+ */
+@Slf4j
+public class IC2ClientService extends CmisServiceTransform {
+
+	/**
+	 * Busca un documento por query.
+	 * 
+	 * Extrae la query del mensaje de intercambio y la lanza a nuxeo, recoge los
+	 * resultados y transforma el mensaje de intercambio con dichos datos
+	 * 
+	 * @param exchange
+	 *            {@link Exchange} mensaje de intercambio
+	 * 
+	 * @throws Exception
+	 */
+	
+	public void findByQuery(Exchange exchange) throws Exception {
+		// Extrae la query
+		String query = exchange.getIn().getBody(String.class);
+		StringBuilder sbQuery = new StringBuilder();
+		sbQuery.append(query);
+		sbQuery.append((query.toLowerCase().indexOf("where")==-1) ? " WHERE " : " AND ");
+		sbQuery.append("ecm:mixinType != 'HiddenInNavigation' AND ecm:isProxy = 0 AND ecm:isVersion = 0 AND ecm:isTrashed = 0 ");
+
+		IC2OperationsUtils ic2Operations = new IC2OperationsUtils();
+		// Hace la consulta
+		List<DocumentBean> documentos = ic2Operations.searchByQuery(exchange, sbQuery.toString());
+		List<DocumentBean> activeDocs = ic2Operations.checkMigrationId(ic2Operations.getActiveDocuments(documentos));
+		// Modifica el mensaje de intercambio con los resultados obtenidos
+		exchange.getOut().setBody(activeDocs);
+	}
+
+
+	/**
+	 * Busca un documento por su id (establecido en el mensaje de intercambio) y
+	 * devuelve todas sus propiedades en el mensaje de intercambio
+	 * 
+	 * @param exchange
+	 *            {@link Exchange} mensaje de intercambio
+	 * @throws Exception
+	 */
+
+	public void findById(Exchange exchange) throws Exception {
+		DocumentBean docBean = null;
+		IC2OperationsUtils ic2Operations = new IC2OperationsUtils();
+		if (StringUtils.equals(exchange.getFromRouteId(), CamelConstants.CAMEL_ROUTE_FOLDER) ||
+				StringUtils.equals(exchange.getFromRouteId(), CamelConstants.CAMEL_ROUTE_AUTH_FOLDER)) {
+			docBean = ic2Operations.findDocumentById(exchange, false);
+		} else {
+			docBean = ic2Operations.findDocumentById(exchange, true);
+			if (!ic2Operations.isDeleteDocument(docBean)) {
+				ContentBean contentBean = ic2Operations.getContent(exchange, docBean.getId());
+				docBean.setContent(contentBean);
+//				InputStream is = new ByteArrayInputStream(IOUtils.toByteArray(contentBean.getContent()));
+				AttachmentDataSource bds = new AttachmentDataSource(contentBean.getMimeType(), contentBean.getContent());
+//				AttachmentDataSource bds = new AttachmentDataSource(contentBean.getMimeType(), is);
+//				is.reset();
+				bds.setName(contentBean.getFilename());
+				exchange.setProperty(CamelConstants.CMIS_PROPERTY_CONTENTDATA, bds);
+				bds.release();
+				docBean.setContent(contentBean);
+			} else {
+				log.info("El documento {} ({}) está en estado Eliminado", docBean.getTitle(), docBean.getId());
+				throw new Exception("Documento no encontrado");
+			}
+		}
+		if (null != docBean) {
+			exchange.getOut().setBody(ic2Operations.checkMigrationId(docBean));
+		}
+	}
+
+	/**
+	 * Extrae los identificadores de los documentos que se quieren buscar, los
+	 * busca y los añade a una lista de documentos que finalmente se añade como
+	 * cuerpo del mensaje que se va a devolver.
+	 * 
+	 * En el caso de que el id sea no válido, es decir, que se refiera a un
+	 * documento que no existe se pasará a analizar otros ids sin lanzar
+	 * excepcion pero informando en la consola del error
+	 * 
+	 * @param exchange
+	 *            Mensaje de intercambio
+	 * 
+	 * @throws Exception
+	 */
+	public void findByListIds(Exchange exchange) throws Exception {
+		IC2OperationsUtils ic2Operations = new IC2OperationsUtils();
+		 List<DocumentBean> documents = ic2Operations.findDocumentsById(exchange);
+		 List<DocumentBean> activeDocuments = ic2Operations.checkMigrationId(ic2Operations.getActiveDocuments(documents));
+		 exchange.getOut().setBody((Object) activeDocuments);
+	}
+	
+	/**
+	 * Borra un documento por id utilizando el Nuxeo Automation Client
+	 * 
+	 * @param exchange
+	 *            {@link exchange}
+	 * @throws Exception
+	 */
+
+	public void deleteById(Exchange exchange) throws Exception {
+		boolean isDocument = StringUtils.equals(exchange.getFromRouteId(), CamelConstants.CAMEL_ROUTE_DOCUMENT) ||
+				StringUtils.equals(exchange.getFromRouteId(), CamelConstants.CAMEL_ROUTE_AUTH_DOCUMENT);
+		IC2OperationsUtils ic2Operations = new IC2OperationsUtils();
+		DocumentBean docBean = ic2Operations.findDocumentById(exchange, isDocument);
+		if (null != docBean) {
+			ic2Operations.deleteById(exchange, docBean.getId(), CamelConstants.HARD_DELETE, isDocument);
+		}
+	}
+
+	/**
+	 * Cambio el ciclo de vida del documento
+	 * 
+	 * @param exchange
+	 *            {@link exchange}
+	 * @throws Exception
+	 */
+
+	public void changeDocumentLifeCycle(Exchange exchange) throws Exception {
+		IC2OperationsUtils ic2Operations = new IC2OperationsUtils();
+		DocumentBean document = ic2Operations.findDocumentById(exchange, true);
+		if (null != document) {
+			if (!ic2Operations.isDeleteDocument(document)) {
+				ic2Operations.deleteById(exchange, document.getId(), CamelConstants.LOGICAL_DELETE, true);
+			}
+		}
+	}
+
+	/**
+	 * Crea un documento utilizando el Nuxeo Automation Client
+	 * 
+	 * @param exchange
+	 *            {@link exchange} mensaje de intercambio
+	 * @throws Exception
+	 */
+
+	public void create(Exchange exchange) throws Exception {
+		DocumentBean docBean = null;
+		IC2OperationsUtils ic2Operations = new IC2OperationsUtils();
+		if (StringUtils.equals(exchange.getFromRouteId(), CamelConstants.CAMEL_ROUTE_FOLDER) || 
+				StringUtils.equals(exchange.getFromRouteId(), CamelConstants.CAMEL_ROUTE_AUTH_FOLDER)) {
+			docBean = ic2Operations.createFolder(exchange);
+		} else {
+			docBean = ic2Operations.createDocument(exchange);
+			docBean = ic2Operations.checkMigrationId(docBean);
+		}
+		//Se añade al mensaje de salida el id del documento creado
+		exchange.getOut().setBody(docBean.getId());
+	}
+
+
+	/**
+	 * Actualiza las propieades del documento especificadas en el mapa de
+	 * propiedades de {@link exchange}
+	 * 
+	 * @param exchange
+	 *            {@link Exchange} mensaje de intercambio
+	 * 
+	 * @throws Exception
+	 */
+
+	public void update(Exchange exchange) throws Exception {
+		DocumentBean ic2Bean = null;
+		IC2OperationsUtils ic2Operations = new IC2OperationsUtils();
+		if (StringUtils.equals(exchange.getFromRouteId(), CamelConstants.CAMEL_ROUTE_FOLDER) ||
+				StringUtils.equals(exchange.getFromRouteId(), CamelConstants.CAMEL_ROUTE_AUTH_FOLDER)) {
+			ic2Bean = ic2Operations.updateFolder(exchange);
+		} else {
+			ic2Bean = ic2Operations.updateDocument(exchange);
+			ic2Bean = ic2Operations.checkMigrationId(ic2Bean);
+		}
+		exchange.getOut().setBody(ic2Bean.getId());
+	}
+
+	/**
+	 * Crea la ruta de carpetas del fichero en caso de no existir y esté
+	 * especificado en el mensaje de intercambio que se desea crear dicha ruta.
+	 * 
+	 * @param exchange
+	 *            {@link Exchange} mensaje de intercambio
+	 * 
+	 * @throws Exception
+	 */
+	public void createPathIfNotExist(Exchange exchange) throws Exception {
+		Boolean createPath = true;
+		//Si es de tipo Folder createPath siempre va a ser True, en caso contrario se consulta
+		if (exchange.getIn().getHeader(CamelConstants.CAMEL_FOLDER)==null) {
+			//Si se ha especificado en el exchange que se desea crear la ruta del fichero
+			createPath = (Boolean) exchange.getIn().getHeader(CamelConstants.CAMEL_CREATEPATH_FLAG);
+		}
+
+		if (createPath) {
+			IC2OperationsUtils ic2Operations = new IC2OperationsUtils();
+			String path = (String) exchange.getIn().getHeader(CamelConstants.CAMEL_FOLDERPATH);
+			//Se van creando de uno en uno los directorios
+			String[] dirTree = path.split("/");
+			String pathParent = "";
+			for (int i = 1; i < dirTree.length; i++) {
+				pathParent += dirTree[i - 1] + "/";
+				if (null == ic2Operations.getFolderByPath(exchange, pathParent + dirTree[i])) {
+					DocumentBean docBean = new DocumentBean();
+					docBean.setName(dirTree[i]);
+					docBean.setTitle(dirTree[i]);
+					docBean.setType("Folder");
+					docBean.setParentPath(pathParent);
+					ic2Operations.createFolder(exchange, docBean);
+				}
+			}
+		}
+	}
+
+	/**
+	 * Busca el documento cuyo id se pasa en el mensaje (si se pasa):
+	 * si este existe actualiza el documento:
+	 * si actualiza contenido sube la versión mayor
+	 * si actualiza propiedades, sube la versión menor
+	 * si no existe crea el documento
+	 * 
+	 * @param exchange
+	 *            Mensaje de intercambio
+	 * 
+	 * @throws Exception
+	 */
+	public void createOrUpdate(Exchange exchange) throws Exception {
+		boolean isDocument = (exchange.getIn().getHeader(CamelConstants.CAMEL_DOCUMENT) != null);
+		IC2OperationsUtils ic2Operations = new IC2OperationsUtils();
+		DocumentBean ic2Bean = null;
+		
+		//Se busca el documento y en caso de que falle su búsqueda se crea, en caso contrario se actualiza
+		try {
+			String id = (isDocument) ? ((DocumentBean) exchange.getIn().getHeader(CamelConstants.CAMEL_DOCUMENT)).getId() :
+				((DocumentBean) exchange.getIn().getHeader(CamelConstants.CAMEL_FOLDER)).getId();
+			if (StringUtils.isNotBlank(id)) {
+				ic2Bean = ic2Operations.findDocumentById(exchange, isDocument, id);
+				if (isDocument) {
+					ic2Bean = ic2Operations.updateDocument(exchange);
+					ic2Bean = ic2Operations.checkMigrationId(ic2Bean);
+				} else {
+					ic2Bean = ic2Operations.updateFolder(exchange);
+				}
+			} else {
+				try {
+					 createPathIfNotExist(exchange);
+					 if (isDocument) {
+						 ic2Bean = ic2Operations.createDocument(exchange);
+					 } else {
+						 ic2Bean = ic2Operations.createFolder(exchange);
+					 }
+				 } catch (Exception ex) {
+					 throw ex;
+				 }
+			}
+		} catch (SCMSException e) {
+			if (e.getInfoException().getCode().equals(ErrorCode.DOCUMENT_NOT_FOUND)) {
+				log.info("El documento no existe.");
+				try {
+					 createPathIfNotExist(exchange);
+					 if (isDocument) {
+						 ic2Bean = ic2Operations.createDocument(exchange);
+						 ic2Bean = ic2Operations.checkMigrationId(ic2Bean);
+					 } else {
+						 ic2Bean = ic2Operations.createFolder(exchange);
+					 }
+				 } catch (Exception ex) {
+					 throw ex;
+				 }
+			 } else {
+				 log.error("Se ha producido un error al crear o actualizar el documento");
+				 throw e;
+			 }
+		}
+		exchange.getOut().setBody(ic2Bean.getId());
+	}
+}

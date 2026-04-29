@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+
+	<modelVersion>4.0.0</modelVersion>
+	<groupId>org.ecm.services</groupId>
+    <artifactId>scms-v10</artifactId>
+    <version>1.0.0</version>
+	<packaging>pom</packaging>
+    <name>POM padre de servicios ECM</name>
+    <description>POM padre de la plataforma de servicios SCMS (Smart Content Management Services)</description>	
+
+	<properties>
+		<version.ecm-services>1.0.0</version.ecm-services>
+		<version.ic2-java-connector-v10>1.0.3</version.ic2-java-connector-v10>
+		<version.jackson-datatype>2.10.2</version.jackson-datatype>
+		<version.ecm-converters>0.0.5</version.ecm-converters>
+		<version.apache-camel>2.11.4</version.apache-camel>
+		<version.junit>4.11</version.junit>
+		<version.springframework>3.1.4.RELEASE</version.springframework>
+		<version.apache-cxf>2.7.10</version.apache-cxf>
+		<version.slf4j>1.7.26</version.slf4j>
+		<version.jasypt>1.5</version.jasypt>
+		<version.commons-io>2.4</version.commons-io>
+		<version.commons-codec>1.10</version.commons-codec>
+		<version.okhttp.pool>3.14.6</version.okhttp.pool>
+
+		<version.java>1.8</version.java>
+		<version-maven-compiler-plugin>2.5.1</version-maven-compiler-plugin>
+		<version.maven-resources-plugin>2.6</version.maven-resources-plugin>
+		<version.maven-scm-provider-svnjava>2.1.1</version.maven-scm-provider-svnjava>
+		<version.maven-javadoc-plugin>2.6.1</version.maven-javadoc-plugin>
+		<version.maven-surefire-report-plugin>2.5</version.maven-surefire-report-plugin>
+		<version.tomcat7-maven-plugin>2.0</version.tomcat7-maven-plugin>
+		<wtpversion.maven-eclipse-plugin>2.0</wtpversion.maven-eclipse-plugin>
+		
+		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+	</properties>
+	
+	<scm>
+		<developerConnection>scm:svn:https://slsvn.indra.net/Documental/iC2_Proyectos/iC2_v10_Proyectos/TELEFONICA/tags/releases/scms-v10/scms-v10-1.0.0</developerConnection>		
+ 	</scm>
+	
+	<repositories>
+		<repository>
+			<id>ecm-ic2-MUPPI</id>
+			<url>https://slmaven.indra.es/nexus/content/repositories/MUPPI/</url>
+			<releases>
+				<enabled>true</enabled>
+			</releases>
+			<snapshots>
+				<enabled>false</enabled>
+			</snapshots>
+		</repository>
+     	<repository>
+			<id>ecm-ic2-MUPPI_Snapshot</id>
+			<url>https://slmaven.indra.es/nexus/content/repositories/MUPPI_Snapshot/</url>
+			<releases>
+				<enabled>false</enabled>
+			</releases>
+			<snapshots>
+				<enabled>true</enabled>
+			</snapshots>
+		</repository>
+	</repositories>
+
+	<!-- Gesti�n de los repositorios maven del proyecto -->
+	<distributionManagement>
+  		<repository>
+			<id>ecm-ic2-MUPPI</id>
+    		<name>Repositorio dependencias proyecto</name>
+    		<url>https://slmaven.indra.es/nexus/content/repositories/MUPPI/</url>
+  		</repository>  
+		<snapshotRepository>
+    		<id>ecm-ic2-MUPPI_Snapshot</id>
+    		<name>Repositorio snapshot dependencias proyecto</name>
+    		<url>https://slmaven.indra.es/nexus/content/repositories/MUPPI_Snapshot/</url>
+  		</snapshotRepository>
+	</distributionManagement>
+	
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>org.ecm.services</groupId>
+				<artifactId>scms-core</artifactId>
+				<version>${version.ecm-services}</version>
+				<type>jar</type>
+			</dependency>
+			<dependency>
+				<groupId>org.ecm.services</groupId>
+				<artifactId>scms-integration</artifactId>
+				<version>${version.ecm-services}</version>
+				<type>jar</type>
+			</dependency>
+			<dependency>
+				<groupId>org.ecm.services</groupId>
+				<artifactId>scms-distribution</artifactId>
+				<version>${version.ecm-services}</version>
+				<type>war</type>
+			</dependency>			
+		</dependencies>
+	</dependencyManagement>
+
+	<build>		
+		<plugins>
+			<plugin>
+			  <groupId>org.apache.maven.plugins</groupId>
+			  <artifactId>maven-compiler-plugin</artifactId>
+			  <version>${version-maven-compiler-plugin}</version>
+			  <configuration>
+			    <source>${version.java}</source>
+			    <target>${version.java}</target>
+			  </configuration>
+
+			</plugin>
+			<plugin>
+			  <groupId>org.apache.maven.plugins</groupId>
+			  <artifactId>maven-resources-plugin</artifactId>
+			  <version>${version.maven-resources-plugin}</version>
+			  <configuration>
+			    <encoding>${project.build.sourceEncoding}</encoding>
+			  </configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-release-plugin</artifactId>
+				<dependencies>
+					<dependency>    
+						<groupId>com.google.code.maven-scm-provider-svnjava</groupId>
+						<artifactId>maven-scm-provider-svnjava</artifactId>
+						<version>${version.maven-scm-provider-svnjava}</version>
+					</dependency>
+				</dependencies>
+				<configuration>
+					<providerImplementations>
+						<svn>javasvn</svn>
+					</providerImplementations>
+					<tagBase>http://jupiterecm.cloudapp.net/svn/ecm/tags/releases/scms</tagBase>				
+					<autoversionsubmodules>true</autoversionsubmodules>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+
+	<reporting>
+		<plugins>
+			<plugin>
+				<artifactId>maven-javadoc-plugin</artifactId>
+				<version>${version.maven-javadoc-plugin}</version>
+				<configuration>
+					<aggregate>true</aggregate>
+				</configuration>
+			</plugin>
+			<plugin>
+				<artifactId>maven-surefire-report-plugin</artifactId>
+				<version>${version.maven-surefire-report-plugin}</version>
+			</plugin>
+		</plugins>
+	</reporting>
+	
+	<modules>
+	  <module>scms-core-v10</module>
+	  <module>scms-integration-v10</module>
+	  <module>scms-distribution-v10</module>
+	</modules>	
+</project>
